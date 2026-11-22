@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Дашборд{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Дашборд</h1>
+<div class="bg-white rounded-lg shadow p-6">
+  <p>Вітаємо, {{ user.full_name }}! Ваша роль: <strong>{{ user.get_role_display }}</strong>.</p>
+  <p class="text-gray-500 mt-2">Показники господарства з'являться тут на наступних етапах.</p>
+</div>
+{% endblock %}

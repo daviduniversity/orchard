@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Доступ заборонено{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Доступ заборонено</h1>
+<p>У вашої ролі немає прав на перегляд цієї сторінки.</p>
+<p class="mt-4"><a href="{% url 'dashboard' %}" class="text-green-700 underline">Повернутися на дашборд</a></p>
+{% endblock %}
