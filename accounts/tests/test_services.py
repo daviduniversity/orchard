@@ -69,3 +69,11 @@ def test_create_demo_users_is_idempotent_and_resets_password():
 def test_create_superuser_defaults_to_owner_role():
     user = User.objects.create_superuser("admin@example.com", "pass", full_name="Admin")
     assert user.role == Role.OWNER
+
+
+@pytest.mark.django_db
+def test_menu_plantings_item_is_active_with_subitems():
+    agro = User.objects.create_user("a@example.com", "pass", full_name="A", role=Role.AGRONOMIST)
+    item = next(i for i in menu_for_user(agro) if i["title"] == "Насадження")
+    assert item["url_name"] == "orchard:planting_list"
+    assert titles(item["children"]) == ["Насадження", "Сорти", "Ділянки"]

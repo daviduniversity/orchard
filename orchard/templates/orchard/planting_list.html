@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Насадження{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Насадження</h1>
+  <a href="{% url 'orchard:planting_create' %}" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Додати насадження</a>
+</div>
+<form method="get" action="{% url 'orchard:planting_list' %}"
+      class="flex flex-wrap gap-4 mb-4"
+      hx-get="{% url 'orchard:planting_list' %}" hx-trigger="change" hx-target="#planting-table"
+      hx-swap="outerHTML" hx-push-url="true">
+  <div class="w-full sm:w-56">
+    <label for="{{ filter_form.culture.id_for_label }}" class="block text-sm font-medium mb-1">{{ filter_form.culture.label }}</label>
+    {{ filter_form.culture }}
+  </div>
+  <div class="w-full sm:w-56">
+    <label for="{{ filter_form.plot.id_for_label }}" class="block text-sm font-medium mb-1">{{ filter_form.plot.label }}</label>
+    {{ filter_form.plot }}
+  </div>
+  <noscript><button type="submit" class="self-end rounded border border-gray-300 px-4 py-2">Показати</button></noscript>
+</form>
+{% include "orchard/partials/planting_table.html" %}
+{% endblock %}

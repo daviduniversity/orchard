@@ -3,10 +3,19 @@
 from .models import Role, User
 
 # Пункти бічного меню. url_name = None означає, що розділ ще не реалізовано.
-# roles: які ролі бачать пункт.
+# roles: які ролі бачать пункт; children: підпункти (бачать ті самі ролі).
 MENU_ITEMS = [
     {"title": "Дашборд", "url_name": "dashboard", "roles": {Role.OWNER, Role.AGRONOMIST}},
-    {"title": "Насадження", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
+    {
+        "title": "Насадження",
+        "url_name": "orchard:planting_list",
+        "roles": {Role.OWNER, Role.AGRONOMIST},
+        "children": [
+            {"title": "Насадження", "url_name": "orchard:planting_list"},
+            {"title": "Сорти", "url_name": "orchard:variety_list"},
+            {"title": "Ділянки", "url_name": "orchard:plot_list"},
+        ],
+    },
     {"title": "Обробки", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
     {"title": "Збір", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
     {"title": "Фінанси", "url_name": None, "roles": {Role.OWNER}},

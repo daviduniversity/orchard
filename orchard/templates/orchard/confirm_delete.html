@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Видалення{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Видалення</h1>
+<form method="post" class="bg-white rounded-lg shadow p-6 max-w-xl">
+  {% csrf_token %}
+  <p>Видалити запис «<strong>{{ object }}</strong>»? Дію неможливо скасувати.</p>
+  <div class="flex gap-3 mt-6">
+    <button type="submit" class="rounded bg-red-600 text-white px-4 py-2 font-medium hover:bg-red-700">Видалити</button>
+    <a href="{{ cancel_url }}" class="rounded border border-gray-300 px-4 py-2 hover:bg-gray-100">Скасувати</a>
+  </div>
+</form>
+{% endblock %}

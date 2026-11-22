@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plot.name }}{% endblock %}
+
+{% block content %}
+<p class="mb-2"><a href="{% url 'orchard:plot_list' %}" class="text-green-700 hover:underline">← Ділянки</a></p>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">{{ plot.name }}</h1>
+  <div class="flex gap-3">
+    <a href="{% url 'orchard:plot_update' plot.pk %}" class="rounded border border-gray-300 px-4 py-2 hover:bg-gray-100">Редагувати</a>
+    <a href="{% url 'orchard:plot_delete' plot.pk %}" class="rounded border border-red-300 text-red-600 px-4 py-2 hover:bg-red-50">Видалити</a>
+  </div>
+</div>
+<div class="bg-white rounded-lg shadow p-6 mb-6">
+  <p><span class="text-gray-500">Площа:</span> {{ plot.area_ha }} га</p>
+  {% if plot.description %}<p class="mt-2 whitespace-pre-line">{{ plot.description }}</p>{% endif %}
+</div>
+<h2 class="text-xl font-semibold mb-3">Насадження ділянки</h2>
+{% include "orchard/partials/planting_table.html" with hide_plot=True %}
+{% endblock %}

@@ -28,9 +28,16 @@
           {% if item.url_name %}
             {% url item.url_name as item_url %}
             <a href="{{ item_url }}"
-               class="block px-3 py-2 rounded {% if request.path == item_url %}bg-green-600 text-white{% else %}hover:bg-green-700{% endif %}">
+               class="block px-3 py-2 rounded {% if request.path == item_url and not item.children %}bg-green-600 text-white{% else %}hover:bg-green-700{% endif %}">
               {{ item.title }}
             </a>
+            {% for child in item.children %}
+              {% url child.url_name as child_url %}
+              <a href="{{ child_url }}"
+                 class="block ml-4 px-3 py-1.5 rounded text-sm {% if child_url in request.path %}bg-green-600 text-white{% else %}hover:bg-green-700{% endif %}">
+                {{ child.title }}
+              </a>
+            {% endfor %}
           {% else %}
             <span class="block px-3 py-2 rounded text-green-300 cursor-not-allowed"
                   title="Розділ з'явиться на наступних етапах">{{ item.title }}</span>
@@ -51,7 +58,7 @@
       {% if messages %}
         <div class="mb-4 space-y-2">
           {% for message in messages %}
-            <div class="rounded bg-blue-50 border border-blue-200 px-4 py-2">{{ message }}</div>
+            <div class="rounded px-4 py-2 border {% if message.level_tag == 'error' %}bg-red-50 border-red-200 text-red-700{% else %}bg-blue-50 border-blue-200{% endif %}">{{ message }}</div>
           {% endfor %}
         </div>
       {% endif %}

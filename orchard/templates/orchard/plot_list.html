@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Ділянки{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Ділянки</h1>
+  <a href="{% url 'orchard:plot_create' %}" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Додати ділянку</a>
+</div>
+<div class="bg-white rounded-lg shadow overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-100 text-left">
+      <tr>
+        <th class="px-4 py-2">Назва</th>
+        <th class="px-4 py-2 text-right">Площа, га</th>
+        <th class="px-4 py-2">Опис</th>
+        <th class="px-4 py-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for plot in object_list %}
+        <tr class="border-t">
+          <td class="px-4 py-2 font-medium">
+            <a href="{% url 'orchard:plot_detail' plot.pk %}" class="text-green-700 hover:underline">{{ plot.name }}</a>
+          </td>
+          <td class="px-4 py-2 text-right">{{ plot.area_ha }}</td>
+          <td class="px-4 py-2 text-gray-600">{{ plot.description|truncatechars:60 }}</td>
+          <td class="px-4 py-2 whitespace-nowrap text-right">
+            <a href="{% url 'orchard:plot_update' plot.pk %}" class="text-green-700 hover:underline">Редагувати</a>
+            <a href="{% url 'orchard:plot_delete' plot.pk %}" class="text-red-600 hover:underline ml-3">Видалити</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500">Ділянок ще немає.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
