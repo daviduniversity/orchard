@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал обробок{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Журнал обробок</h1>
+  <a href="{% url 'treatments:treatment_create' %}" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Додати обробку</a>
+</div>
+<form method="get" action="{% url 'treatments:treatment_list' %}"
+      class="flex flex-wrap gap-4 mb-4"
+      hx-get="{% url 'treatments:treatment_list' %}" hx-trigger="change" hx-target="#treatment-table"
+      hx-swap="outerHTML" hx-push-url="true">
+  {% for field in filter_form %}
+    <div class="w-full sm:w-48">
+      <label for="{{ field.id_for_label }}" class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+    </div>
+  {% endfor %}
+  <noscript><button type="submit" class="self-end rounded border border-gray-300 px-4 py-2">Показати</button></noscript>
+</form>
+{% include "treatments/partials/treatment_table.html" %}
+{% endblock %}

@@ -16,7 +16,15 @@ MENU_ITEMS = [
             {"title": "Ділянки", "url_name": "orchard:plot_list"},
         ],
     },
-    {"title": "Обробки", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
+    {
+        "title": "Обробки",
+        "url_name": "treatments:treatment_list",
+        "roles": {Role.OWNER, Role.AGRONOMIST},
+        "children": [
+            {"title": "Журнал обробок", "url_name": "treatments:treatment_list"},
+            {"title": "Препарати", "url_name": "treatments:product_list"},
+        ],
+    },
     {"title": "Збір", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
     {"title": "Фінанси", "url_name": None, "roles": {Role.OWNER}},
     {"title": "Звіти", "url_name": None, "roles": {Role.OWNER}},

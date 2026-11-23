@@ -1,0 +1,37 @@
+<div id="treatment-table">
+  <div class="bg-white rounded-lg shadow overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-100 text-left">
+        <tr>
+          <th class="px-4 py-2">Дата</th>
+          <th class="px-4 py-2">Ділянка</th>
+          <th class="px-4 py-2">Сорт</th>
+          <th class="px-4 py-2">Препарат</th>
+          <th class="px-4 py-2 text-right">Доза</th>
+          <th class="px-4 py-2 text-right">Період очікування, дн.</th>
+          <th class="px-4 py-2">Хто записав</th>
+          <th class="px-4 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for treatment in treatments %}
+          <tr class="border-t">
+            <td class="px-4 py-2 whitespace-nowrap">{{ treatment.date|date:"d.m.Y" }}</td>
+            <td class="px-4 py-2">{{ treatment.planting.plot.name }}</td>
+            <td class="px-4 py-2">{{ treatment.planting.variety.name }} ({{ treatment.planting.planting_year }})</td>
+            <td class="px-4 py-2 font-medium">{{ treatment.product.name }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ treatment.dose_display }}</td>
+            <td class="px-4 py-2 text-right">{{ treatment.product.waiting_period_days }}</td>
+            <td class="px-4 py-2">{{ treatment.created_by.full_name }}</td>
+            <td class="px-4 py-2 whitespace-nowrap text-right">
+              <a href="{% url 'treatments:treatment_update' treatment.pk %}" class="text-green-700 hover:underline">Редагувати</a>
+              <a href="{% url 'treatments:treatment_delete' treatment.pk %}" class="text-red-600 hover:underline ml-3">Видалити</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">Обробок не знайдено.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

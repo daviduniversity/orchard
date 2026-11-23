@@ -5,6 +5,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from accounts.mixins import RoleRequiredMixin
 from accounts.models import Role
+from treatments.services import attach_harvest_status
 
 from . import services
 from .forms import PlantingFilterForm, PlantingForm, PlotForm, VarietyForm
@@ -95,7 +96,7 @@ class PlotDetailView(OrchardAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         plantings = services.plot_plantings(self.object)
-        context["plantings"] = plantings
+        context["plantings"] = attach_harvest_status(plantings)
         context["total_trees"] = services.total_trees(plantings)
         return context
 
@@ -142,6 +143,7 @@ class PlantingListView(OrchardAccessMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["filter_form"] = self.filter_form
         context["total_trees"] = services.total_trees(self.object_list)
+        context["plantings"] = attach_harvest_status(self.object_list)
         return context
 
 

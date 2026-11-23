@@ -10,6 +10,7 @@
           <th class="px-4 py-2 text-right">Рік</th>
           <th class="px-4 py-2 text-right">Вік, р.</th>
           <th class="px-4 py-2 text-right">Дерев</th>
+          <th class="px-4 py-2">Статус збору</th>
           <th class="px-4 py-2"></th>
         </tr>
       </thead>
@@ -27,20 +28,33 @@
             <td class="px-4 py-2 text-right">{{ planting.planting_year }}</td>
             <td class="px-4 py-2 text-right">{{ planting.age }}</td>
             <td class="px-4 py-2 text-right">{{ planting.tree_count }}</td>
+            <td class="px-4 py-2">
+              {% with check=planting.harvest_check %}
+                {% if check.allowed %}
+                  <span class="text-green-700 font-medium">Дозволено</span>
+                {% else %}
+                  <span class="text-red-700 font-medium whitespace-nowrap">Заборонено до {{ check.safe_date|date:"d.m.Y" }}</span>
+                  <div class="text-xs text-gray-500">
+                    Обробка {{ check.blocking_treatment.date|date:"d.m.Y" }}: {{ check.blocking_treatment.product.name }},
+                    очікування {{ check.blocking_treatment.product.waiting_period_days }} дн.
+                  </div>
+                {% endif %}
+              {% endwith %}
+            </td>
             <td class="px-4 py-2 whitespace-nowrap text-right">
               <a href="{% url 'orchard:planting_update' planting.pk %}" class="text-green-700 hover:underline">Редагувати</a>
               <a href="{% url 'orchard:planting_delete' planting.pk %}" class="text-red-600 hover:underline ml-3">Видалити</a>
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500">Насаджень не знайдено.</td></tr>
+          <tr><td colspan="{% if hide_plot %}8{% else %}9{% endif %}" class="px-4 py-6 text-center text-gray-500">Насаджень не знайдено.</td></tr>
         {% endfor %}
       </tbody>
       <tfoot class="border-t-2 bg-gray-50 font-semibold">
         <tr>
           <td colspan="{% if hide_plot %}5{% else %}6{% endif %}" class="px-4 py-2 text-right">Усього дерев:</td>
           <td class="px-4 py-2 text-right" id="total-trees">{{ total_trees }}</td>
-          <td></td>
+          <td colspan="2"></td>
         </tr>
       </tfoot>
     </table>

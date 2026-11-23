@@ -8,5 +8,6 @@ admin.site.index_title = "Керування даними"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("orchard/", include("orchard.urls")),
+    path("treatments/", include("treatments.urls")),
     path("", include("accounts.urls")),
 ]

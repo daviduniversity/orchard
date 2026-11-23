@@ -77,3 +77,11 @@ def test_menu_plantings_item_is_active_with_subitems():
     item = next(i for i in menu_for_user(agro) if i["title"] == "Насадження")
     assert item["url_name"] == "orchard:planting_list"
     assert titles(item["children"]) == ["Насадження", "Сорти", "Ділянки"]
+
+
+@pytest.mark.django_db
+def test_menu_treatments_item_is_active_with_subitems():
+    agro = User.objects.create_user("a@example.com", "pass", full_name="A", role=Role.AGRONOMIST)
+    item = next(i for i in menu_for_user(agro) if i["title"] == "Обробки")
+    assert item["url_name"] == "treatments:treatment_list"
+    assert titles(item["children"]) == ["Журнал обробок", "Препарати"]

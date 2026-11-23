@@ -1,5 +1,6 @@
 """Бізнес-логіка застосунку orchard: фільтрація, підсумки, видалення, демо-дані."""
 
+from collections import Counter
 from decimal import Decimal
 
 from django.db import transaction
@@ -36,10 +37,11 @@ def delete_object(obj):
     try:
         obj.delete()
     except ProtectedError as exc:
-        count = len(exc.protected_objects)
+        counts = Counter(o._meta.verbose_name_plural for o in exc.protected_objects)
+        related = ", ".join(f"{name}: {count}" for name, count in sorted(counts.items()))
         return False, (
             f"Неможливо видалити «{obj}»: запис використовується "
-            f"(пов'язаних насаджень: {count}). Спочатку видаліть або змініть їх."
+            f"(пов'язані записи — {related}). Спочатку видаліть або змініть їх."
         )
     return True, None
 
