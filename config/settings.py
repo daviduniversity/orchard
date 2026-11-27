@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'accounts',
     'orchard',
     'treatments',
+    'harvest',
 ]
 
 MIDDLEWARE = [

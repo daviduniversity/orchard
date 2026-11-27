@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Виплати{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Виплати</h1>
+<form method="get" action="{% url 'harvest:payouts' %}" class="flex flex-wrap items-end gap-4 mb-4" novalidate>
+  {% for field in form %}
+    <div class="w-full sm:w-48">
+      <label for="{{ field.id_for_label }}" class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<p class="text-sm text-red-600 mt-1">{{ error }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Показати</button>
+</form>
+{% if form.non_field_errors %}
+  <div class="rounded bg-red-50 border border-red-200 text-red-700 px-3 py-2 text-sm mb-4">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+{% endif %}
+{% if form.is_valid %}
+  <p class="text-sm text-gray-600 mb-2">
+    Період: {{ form.cleaned_data.date_from|date:"d.m.Y" }} — {{ form.cleaned_data.date_to|date:"d.m.Y" }}
+  </p>
+  <div class="bg-white rounded-lg shadow overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-100 text-left">
+        <tr>
+          <th class="px-4 py-2">Працівник</th>
+          <th class="px-4 py-2 text-right">Кількість зборів</th>
+          <th class="px-4 py-2 text-right">Усього кг</th>
+          <th class="px-4 py-2 text-right">Сума до виплати, грн</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr class="border-t">
+            <td class="px-4 py-2 font-medium">{{ row.worker.full_name }}</td>
+            <td class="px-4 py-2 text-right">{{ row.harvest_count }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ row.weight_kg|floatformat:2 }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ row.amount|floatformat:2 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500">За цей період зборів немає.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-gray-50 font-semibold">
+        <tr class="border-t">
+          <td class="px-4 py-2">Усього</td>
+          <td class="px-4 py-2 text-right">{{ total.harvest_count }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ total.weight_kg|floatformat:2 }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ total.amount|floatformat:2 }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

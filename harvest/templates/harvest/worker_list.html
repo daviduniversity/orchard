@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Працівники{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Працівники</h1>
+  <a href="{% url 'harvest:worker_create' %}" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Додати працівника</a>
+</div>
+<div class="bg-white rounded-lg shadow overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-100 text-left">
+      <tr>
+        <th class="px-4 py-2">ПІБ</th>
+        <th class="px-4 py-2">Телефон</th>
+        <th class="px-4 py-2">Активний</th>
+        <th class="px-4 py-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for worker in object_list %}
+        <tr class="border-t">
+          <td class="px-4 py-2 font-medium">{{ worker.full_name }}</td>
+          <td class="px-4 py-2">{{ worker.phone|default:"—" }}</td>
+          <td class="px-4 py-2">{% if worker.is_active %}Так{% else %}<span class="text-gray-500">Ні</span>{% endif %}</td>
+          <td class="px-4 py-2 whitespace-nowrap text-right">
+            <a href="{% url 'harvest:worker_update' worker.pk %}" class="text-green-700 hover:underline">Редагувати</a>
+            <a href="{% url 'harvest:worker_delete' worker.pk %}" class="text-red-600 hover:underline ml-3">Видалити</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500">Працівників ще немає.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

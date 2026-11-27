@@ -25,7 +25,16 @@ MENU_ITEMS = [
             {"title": "Препарати", "url_name": "treatments:product_list"},
         ],
     },
-    {"title": "Збір", "url_name": None, "roles": {Role.OWNER, Role.AGRONOMIST}},
+    {
+        "title": "Збір",
+        "url_name": "harvest:harvest_list",
+        "roles": {Role.OWNER, Role.AGRONOMIST},
+        "children": [
+            {"title": "Журнал збору", "url_name": "harvest:harvest_list"},
+            {"title": "Працівники", "url_name": "harvest:worker_list"},
+            {"title": "Виплати", "url_name": "harvest:payouts"},
+        ],
+    },
     {"title": "Фінанси", "url_name": None, "roles": {Role.OWNER}},
     {"title": "Звіти", "url_name": None, "roles": {Role.OWNER}},
 ]
