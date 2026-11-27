@@ -1,6 +1,7 @@
 """Бізнес-логіка застосунку orchard: фільтрація, підсумки, видалення, демо-дані."""
 
 from collections import Counter
+from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
@@ -80,6 +81,24 @@ DEMO_PLANTINGS = [
     ("Ділянка 3 (південна)", "Золотий ювілей", "Сіянець персика", 2020, 200),
     ("Ділянка 3 (південна)", "Ананасний", "Алича", 2021, 180),
 ]
+
+
+def demo_date(today, years_ago, month, day):
+    """Дата демо-запису: день month/day року (today.year − years_ago).
+
+    Демо-записи прив'язані до календаря садівництва, а не до «сьогодні мінус N днів».
+    Повертає None, якщо дата ще не настала відносно today: такий запис пропускається.
+    """
+    value = date(today.year - years_ago, month, day)
+    return value if value <= today else None
+
+
+def demo_planting(variety_name):
+    """Демо-насадження сорту (у демо-даних кожен сорт має одне насадження)."""
+    plot_name, _, _, year, _ = next(p for p in DEMO_PLANTINGS if p[1] == variety_name)
+    return Planting.objects.get(
+        plot__name=plot_name, variety__name=variety_name, planting_year=year
+    )
 
 
 @transaction.atomic

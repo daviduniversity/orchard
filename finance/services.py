@@ -4,13 +4,13 @@
 арифметику над десятковими числами як над float.
 """
 
-from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
 
 from orchard.models import Variety
+from orchard.services import demo_date
 
 from .models import Expense, ExpenseCategory, Sale
 
@@ -57,72 +57,82 @@ def sales_totals(sales):
 
 # --- Демо-дані ------------------------------------------------------------
 
-# (категорія, опис, днів тому, сума). Опис однозначно визначає демо-витрату.
+# Суми умовні, підібрані вручну (без випадкових чисел): за повний поточний рік звіт
+# «Прибутковість» дає помірно додатний прибуток (близько 16 % від виручки).
+# Витрати рознесено за сезоном: техніка раз на рік, добрива навесні, засоби
+# захисту травень–серпень, пальне й оплата праці (сортування, пакування) у сезон збору.
+# (років тому, місяць, день, категорія, опис, сума).
 DEMO_EXPENSES = [
-    (ExpenseCategory.LABOR, "Обрізка дерев (підрядник)", 240, "15000.00"),
-    (ExpenseCategory.FUEL, "Дизельне паливо, весна", 210, "7800.00"),
-    (ExpenseCategory.FERTILIZERS, "Карбамід, 500 кг", 200, "9000.00"),
-    (ExpenseCategory.FERTILIZERS, "Комплексне добриво NPK", 180, "12500.00"),
-    (ExpenseCategory.EQUIPMENT, "Ремонт обприскувача", 160, "6200.00"),
-    (ExpenseCategory.CHEMICALS, "Фунгіциди (Хорус 75 WG, Скор 250 EC)", 150, "18400.00"),
-    (ExpenseCategory.FUEL, "Дизельне паливо, літо", 130, "8350.00"),
-    (ExpenseCategory.CHEMICALS, "Інсектициди (Децис Профі, Актара 25 WG)", 120, "9600.00"),
-    (ExpenseCategory.EQUIPMENT, "Ящики для врожаю, 200 шт.", 30, "5000.00"),
-    (ExpenseCategory.OTHER, "Оренда холодильної камери", 10, "4500.00"),
+    (0, 3, 4, ExpenseCategory.EQUIPMENT, "Ремонт і техогляд обприскувача", "5800.00"),
+    (0, 3, 18, ExpenseCategory.FERTILIZERS, "Карбамід, 400 кг", "7200.00"),
+    (0, 4, 14, ExpenseCategory.FERTILIZERS, "Комплексне добриво NPK", "6500.00"),
+    (0, 5, 8, ExpenseCategory.CHEMICALS, "Фунгіциди (Хорус 75 WG, Скор 250 EC)", "7400.00"),
+    (0, 6, 2, ExpenseCategory.CHEMICALS, "Інсектициди (Децис Профі, Актара 25 WG)", "4200.00"),
+    (0, 6, 8, ExpenseCategory.FUEL, "Дизельне паливо, збір черешні", "2400.00"),
+    (0, 7, 9, ExpenseCategory.FUEL, "Дизельне паливо, збір абрикоса й персика", "2800.00"),
+    (0, 7, 20, ExpenseCategory.LABOR, "Сортування й пакування, липень", "2600.00"),
+    (0, 8, 4, ExpenseCategory.CHEMICALS, "Засоби захисту перед збором яблук", "3100.00"),
+    (0, 9, 12, ExpenseCategory.FUEL, "Дизельне паливо, збір яблук", "3000.00"),
+    (0, 10, 10, ExpenseCategory.LABOR, "Сортування й пакування, жовтень", "3000.00"),
 ]
 
-# (сорт, днів тому, кг, ціна за кг, покупець). Лише сорти, для яких є демо-збори.
+# (сорт, років тому, місяць, день, кг, ціна за кг, покупець). Для кожного сорту
+# продано 70–90 % зібраних за рік кг (harvest.services.DEMO_HARVESTS), перший
+# продаж не раніше першого збору сорту, ціна за кг вища за ставку збору.
 DEMO_SALES = [
-    ("Мелітопольська чорна", 14, "200.00", "55.00", "ТОВ «Фрешмаркет»"),
-    ("Мелітопольська чорна", 10, "150.00", "52.00", ""),
-    ("Валерій Чкалов", 2, "250.00", "60.00", "ФОП Ткаченко"),
-    ("Редхейвен", 3, "300.00", "38.00", "ТОВ «Фрешмаркет»"),
-    ("Редхейвен", 1, "250.00", "36.50", ""),
-    ("Золотий ювілей", 8, "300.00", "40.00", "Оптовий ринок"),
-    ("Ананасний", 9, "180.00", "32.00", "ФОП Ткаченко"),
-    ("Ананасний", 5, "140.00", "30.00", ""),
+    # Поточний рік.
+    ("Валерій Чкалов", 0, 6, 6, "90.00", "80.00", "ФОП Ткаченко"),
+    ("Валерій Чкалов", 0, 6, 10, "72.00", "76.00", ""),
+    ("Мелітопольська чорна", 0, 6, 19, "100.00", "78.00", "ТОВ «Фрешмаркет»"),
+    ("Мелітопольська чорна", 0, 6, 23, "75.00", "74.00", ""),
+    ("Краснощокий", 0, 7, 11, "150.00", "42.00", "Оптовий ринок"),
+    ("Краснощокий", 0, 7, 15, "140.00", "38.00", "ФОП Ткаченко"),
+    ("Редхейвен", 0, 7, 28, "180.00", "45.00", "ТОВ «Фрешмаркет»"),
+    ("Редхейвен", 0, 8, 1, "175.00", "42.00", "Оптовий ринок"),
+    ("Голден Делішес", 0, 9, 16, "300.00", "16.00", "ТОВ «Фрешмаркет»"),
+    ("Голден Делішес", 0, 9, 25, "220.00", "15.00", ""),
+    ("Ренет Симиренка", 0, 10, 12, "350.00", "17.00", "ТОВ «Фрешмаркет»"),
+    ("Ренет Симиренка", 0, 10, 28, "380.00", "15.50", "Оптовий ринок"),
+    # Минулий рік.
+    ("Мелітопольська чорна", 1, 6, 21, "110.00", "72.00", "ТОВ «Фрешмаркет»"),
+    ("Краснощокий", 1, 7, 14, "190.00", "36.00", "Оптовий ринок"),
+    ("Ренет Симиренка", 1, 10, 15, "330.00", "14.00", "ФОП Ткаченко"),
 ]
-
-
-def _demo_date(today, days_ago):
-    """«Сьогодні мінус N днів», але не раніше 1 січня поточного року."""
-    return max(today - timedelta(days=days_ago), date(today.year, 1, 1))
 
 
 @transaction.atomic
 def create_demo_finance(author, today=None):
-    """Створює демо-витрати й продажі за поточний рік. Потребує демо-сортів.
+    """Створює демо-витрати й продажі за поточний і минулий рік. Потребує демо-сортів.
 
-    Дати рахуються від today (за замовчуванням сьогодні) і не виходять за межі
-    поточного року. Демо-витрата шукається за (категорія, опис), демо-продаж —
-    за (сорт, вага, ціна): повторний запуск не дублює записи, а перераховує дати.
+    Дати фіксовані в календарному році (рік береться з today, за замовчуванням
+    сьогодні); запис з датою, що ще не настала, пропускається. Демо-витрата
+    шукається за (категорія, опис, дата), демо-продаж — за (сорт, дата, вага, ціна):
+    повторний запуск не дублює записи.
     Повертає словник із кількістю новостворених записів.
     """
     today = today or timezone.localdate()
     created = {"expenses": 0, "sales": 0}
-    for category, description, days_ago, amount in DEMO_EXPENSES:
-        _, is_new = Expense.objects.update_or_create(
+    for years_ago, month, day, category, description, amount in DEMO_EXPENSES:
+        expense_date = demo_date(today, years_ago, month, day)
+        if expense_date is None:
+            continue
+        _, is_new = Expense.objects.get_or_create(
             category=category,
             description=description,
-            defaults={"date": _demo_date(today, days_ago), "amount": Decimal(amount)},
-            create_defaults={
-                "date": _demo_date(today, days_ago),
-                "amount": Decimal(amount),
-                "created_by": author,
-            },
+            date=expense_date,
+            defaults={"amount": Decimal(amount), "created_by": author},
         )
         created["expenses"] += is_new
-    for variety_name, days_ago, kg, price, buyer in DEMO_SALES:
-        _, is_new = Sale.objects.update_or_create(
+    for variety_name, years_ago, month, day, kg, price, buyer in DEMO_SALES:
+        sale_date = demo_date(today, years_ago, month, day)
+        if sale_date is None:
+            continue
+        _, is_new = Sale.objects.get_or_create(
             variety=Variety.objects.get(name=variety_name),
+            date=sale_date,
             weight_kg=Decimal(kg),
             price_per_kg=Decimal(price),
-            defaults={"date": _demo_date(today, days_ago), "buyer": buyer},
-            create_defaults={
-                "date": _demo_date(today, days_ago),
-                "buyer": buyer,
-                "created_by": author,
-            },
+            defaults={"buyer": buyer, "created_by": author},
         )
         created["sales"] += is_new
     return created

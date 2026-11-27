@@ -56,25 +56,43 @@ def demo_orchard(db):
     create_demo_orchard()
 
 
+DEMO_TODAY = date(2026, 11, 27)
+
+
 def test_create_demo_finance(demo_orchard, owner):
-    today = date(2026, 11, 27)
-    created = services.create_demo_finance(owner, today=today)
-    assert created == {"expenses": 10, "sales": 8}
-    assert Expense.objects.count() == 10 and Sale.objects.count() == 8
+    created = services.create_demo_finance(owner, today=DEMO_TODAY)
+    assert created == {"expenses": Expense.objects.count(), "sales": Sale.objects.count()}
+    assert Sale.objects.filter(date__year=2025).exists()
     for record in [*Expense.objects.all(), *Sale.objects.all()]:
-        assert date(2026, 1, 1) <= record.date <= today
+        assert date(2025, 1, 1) <= record.date <= DEMO_TODAY
         assert record.created_by == owner
 
 
-def test_create_demo_finance_is_idempotent_and_shifts_dates(demo_orchard, owner):
-    services.create_demo_finance(owner, today=date(2026, 11, 27))
+def test_demo_expenses_by_season(demo_orchard, owner):
+    services.create_demo_finance(owner, today=DEMO_TODAY)
+    months = {
+        ExpenseCategory.FERTILIZERS: range(3, 6),
+        ExpenseCategory.CHEMICALS: range(5, 9),
+        ExpenseCategory.FUEL: range(6, 11),
+        ExpenseCategory.LABOR: range(6, 11),
+    }
+    for expense in Expense.objects.all():
+        if expense.category in months:
+            assert expense.date.month in months[expense.category]
+    assert Expense.objects.filter(category=ExpenseCategory.EQUIPMENT, date__year=2026).count() == 1
+
+
+def test_create_demo_finance_is_idempotent(demo_orchard, owner):
+    services.create_demo_finance(owner, today=DEMO_TODAY)
+    counts = Expense.objects.count(), Sale.objects.count()
     created = services.create_demo_finance(owner, today=date(2026, 11, 28))
     assert created == {"expenses": 0, "sales": 0}
-    assert Expense.objects.count() == 10 and Sale.objects.count() == 8
-    assert Sale.objects.order_by("-date").first().date == date(2026, 11, 27)  # 1 день тому
+    assert (Expense.objects.count(), Sale.objects.count()) == counts
 
 
-def test_create_demo_finance_stays_in_current_year(demo_orchard, owner):
-    services.create_demo_finance(owner, today=date(2027, 1, 5))
-    assert not Expense.objects.filter(date__year=2026).exists()
-    assert not Sale.objects.filter(date__year=2026).exists()
+def test_create_demo_finance_skips_future_dates(demo_orchard, owner):
+    today = date(2026, 7, 1)
+    services.create_demo_finance(owner, today=today)
+    assert Sale.objects.filter(date__year=2026).exists()
+    assert not Expense.objects.filter(date__gt=today).exists()
+    assert not Sale.objects.filter(date__gt=today).exists()

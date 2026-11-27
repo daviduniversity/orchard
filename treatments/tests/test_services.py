@@ -217,22 +217,38 @@ def test_delete_planting_with_treatments_returns_message(journal, plantings):
 # --- Демо-дані ------------------------------------------------------------
 
 
+DEMO_TODAY = date(2026, 11, 27)
+
+
 @pytest.fixture
 def demo(agronomist):
     create_demo_orchard()
-    return services.create_demo_treatments(author=agronomist, today=date(2026, 11, 23))
+    return services.create_demo_treatments(author=agronomist, today=DEMO_TODAY)
 
 
 def test_create_demo_treatments(demo):
-    assert demo == {"products": 7, "treatments": 10}
+    assert demo["products"] == 7
+    assert demo["treatments"] == Treatment.objects.count() > 0
     periods = set(Product.objects.values_list("waiting_period_days", flat=True))
     assert len(periods) >= 5 and 0 in periods
 
 
+def test_demo_seasonal_treatments_in_spring_or_before_harvest(demo):
+    for treatment in Treatment.objects.filter(notes=services.DEMO_NOTE):
+        assert treatment.date.year in (DEMO_TODAY.year, DEMO_TODAY.year - 1)
+        assert 4 <= treatment.date.month <= 9
+
+
+def test_demo_autumn_treatments_recent_and_blocking(demo):
+    autumn = Treatment.objects.filter(notes=services.DEMO_AUTUMN_NOTE).select_related("product")
+    assert autumn
+    for treatment in autumn:
+        assert 2 <= (DEMO_TODAY - treatment.date).days <= 20
+        assert treatment.product.waiting_period_days > (DEMO_TODAY - treatment.date).days
+
+
 def test_demo_has_blocked_and_allowed_plantings(demo):
-    statuses = services.harvest_status_by_planting(
-        Planting.objects.all(), on_date=date(2026, 11, 23)
-    )
+    statuses = services.harvest_status_by_planting(Planting.objects.all(), on_date=DEMO_TODAY)
     allowed = [s.allowed for s in statuses.values()]
     assert allowed.count(False) >= 3
     assert allowed.count(True) >= 3
@@ -243,8 +259,21 @@ def test_demo_treatments_valid(demo):
         treatment.full_clean()
 
 
-def test_demo_treatments_idempotent_and_shift_dates(demo, agronomist):
-    created = services.create_demo_treatments(author=agronomist, today=date(2026, 11, 30))
+def test_demo_treatments_idempotent_and_shift_autumn_dates(demo, agronomist):
+    count = Treatment.objects.count()
+    later = DEMO_TODAY + timedelta(days=3)
+    created = services.create_demo_treatments(author=agronomist, today=later)
     assert created == {"products": 0, "treatments": 0}
-    assert Treatment.objects.count() == 10
-    assert Treatment.objects.order_by("-date").first().date == date(2026, 11, 28)
+    assert Treatment.objects.count() == count
+    autumn_dates = Treatment.objects.filter(notes=services.DEMO_AUTUMN_NOTE).values_list("date", flat=True)
+    assert max(autumn_dates) == later - timedelta(days=min(t[1] for t in services.DEMO_AUTUMN_TREATMENTS))
+
+
+def test_demo_treatments_skip_future_dates(agronomist):
+    create_demo_orchard()
+    today = date(2026, 5, 1)
+    services.create_demo_treatments(author=agronomist, today=today)
+    assert not Treatment.objects.filter(date__gt=today).exists()
+    seasonal = Treatment.objects.filter(notes=services.DEMO_NOTE)
+    assert seasonal.filter(date__year=2026).exists()
+    assert seasonal.filter(date__year=2026).count() < sum(1 for t in services.DEMO_TREATMENTS if t[1] == 0)

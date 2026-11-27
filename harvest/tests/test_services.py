@@ -9,6 +9,7 @@ from harvest import services
 from harvest.models import Harvest, Worker
 from orchard.models import Planting
 from orchard.services import create_demo_orchard, delete_object
+from treatments.models import Product, Treatment
 from treatments.services import check_harvest_allowed, create_demo_treatments
 
 
@@ -228,7 +229,17 @@ def test_delete_worker_without_harvests(db):
 
 # --- Демо-дані ------------------------------------------------------------
 
-DEMO_TODAY = date(2026, 11, 23)
+DEMO_TODAY = date(2026, 11, 27)
+
+MONTHS = {
+    "січ": 1, "лют": 2, "берез": 3, "квіт": 4, "трав": 5, "черв": 6,
+    "лип": 7, "серп": 8, "верес": 9, "жовт": 10, "листопад": 11, "груд": 12,
+}
+
+
+def ripening_months(text):
+    """Місяці, названі в Variety.ripening_period («кінець липня» → {7})."""
+    return {month for stem, month in MONTHS.items() if stem in text.lower()}
 
 
 @pytest.fixture
@@ -239,30 +250,74 @@ def demo(agronomist):
 
 
 def test_create_demo_harvests(demo):
-    assert demo == {"workers": 5, "harvests": 15, "skipped": 0}
-    assert Worker.objects.count() == 5
-    assert Harvest.objects.count() == 15
+    assert demo["workers"] == 5 and demo["skipped"] == 0
+    assert demo["harvests"] == Harvest.objects.count()
+    assert 15 <= Harvest.objects.filter(date__year=DEMO_TODAY.year).count() <= 20
+    assert 6 <= Harvest.objects.filter(date__year=DEMO_TODAY.year - 1).count() <= 8
 
 
-def test_demo_harvests_only_for_allowed_plantings(demo):
+def test_demo_harvests_allowed_by_waiting_period(demo):
     for harvest in Harvest.objects.all():
         harvest.full_clean()
-        assert check_harvest_allowed(harvest.planting, DEMO_TODAY).allowed
         assert check_harvest_allowed(harvest.planting, harvest.date).allowed
 
 
-def test_demo_keeps_blocked_plantings(demo):
-    blocked = [
-        p for p in Planting.objects.all() if not check_harvest_allowed(p, DEMO_TODAY).allowed
-    ]
-    assert blocked
-    assert not Harvest.objects.filter(planting__in=blocked).exists()
+def test_demo_harvests_within_ripening_period(demo):
+    for harvest in Harvest.objects.select_related("planting__variety"):
+        months = ripening_months(harvest.planting.variety.ripening_period)
+        assert months, harvest.planting.variety
+        assert harvest.date.month in months
 
 
-def test_demo_harvests_idempotent_and_shift_dates(demo, agronomist):
+def test_demo_harvests_per_variety_count(demo):
+    per_variety = {}
+    for harvest in Harvest.objects.filter(date__year=DEMO_TODAY.year).select_related("planting"):
+        per_variety[harvest.planting.variety_id] = per_variety.get(harvest.planting.variety_id, 0) + 1
+    assert all(3 <= count <= 6 for count in per_variety.values())
+
+
+def test_demo_harvest_weights_and_rates(demo):
+    rates = {}
+    for harvest in Harvest.objects.select_related("planting__variety"):
+        assert Decimal("40") <= harvest.weight_kg <= Decimal("250")
+        rates.setdefault(harvest.planting.variety.culture, set()).add(harvest.rate_per_kg)
+    assert all(len(r) == 1 for r in rates.values())
+    single = {culture: r.pop() for culture, r in rates.items()}
+    assert single["cherry"] == max(single.values())
+    assert single["apple"] == min(single.values())
+
+
+def test_demo_harvests_idempotent(demo, agronomist):
+    count = Harvest.objects.count()
     later = DEMO_TODAY + timedelta(days=3)
     create_demo_treatments(author=agronomist, today=later)
     created = services.create_demo_harvests(author=agronomist, today=later)
     assert created == {"workers": 0, "harvests": 0, "skipped": 0}
-    assert Harvest.objects.count() == 15
-    assert Harvest.objects.order_by("-date").first().date == later
+    assert Harvest.objects.count() == count
+
+
+def test_demo_harvests_skip_future_dates(agronomist):
+    today = date(2026, 7, 1)
+    create_demo_orchard()
+    create_demo_treatments(author=agronomist, today=today)
+    services.create_demo_harvests(author=agronomist, today=today)
+    current = Harvest.objects.filter(date__year=2026)
+    assert current.exists()
+    assert not current.filter(date__gt=today).exists()
+
+
+def test_demo_harvest_blocked_by_manual_treatment_is_skipped(agronomist):
+    create_demo_orchard()
+    create_demo_treatments(author=agronomist, today=DEMO_TODAY)
+    planting = Planting.objects.get(variety__name="Валерій Чкалов")
+    # Обробка з періодом очікування 30 днів перед першим збором сорту.
+    Treatment.objects.create(
+        planting=planting,
+        product=Product.objects.get(name="Децис Профі"),
+        date=date(2026, 6, 1),
+        dose="50",
+        created_by=agronomist,
+    )
+    created = services.create_demo_harvests(author=agronomist, today=DEMO_TODAY)
+    assert created["skipped"] >= 1
+    assert not Harvest.objects.filter(planting=planting, date__year=2026).exists()
