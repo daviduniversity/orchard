@@ -1,0 +1,44 @@
+<div id="sale-table">
+  <div class="bg-white rounded-lg shadow overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-100 text-left">
+        <tr>
+          <th class="px-4 py-2">Дата</th>
+          <th class="px-4 py-2">Сорт</th>
+          <th class="px-4 py-2 text-right">Кг</th>
+          <th class="px-4 py-2 text-right">Ціна, грн/кг</th>
+          <th class="px-4 py-2 text-right">Виручка, грн</th>
+          <th class="px-4 py-2">Покупець</th>
+          <th class="px-4 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in sales %}
+          <tr class="border-t">
+            <td class="px-4 py-2 whitespace-nowrap">{{ sale.date|date:"d.m.Y" }}</td>
+            <td class="px-4 py-2">{{ sale.variety.name }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ sale.weight_kg|floatformat:2 }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ sale.price_per_kg|floatformat:2 }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap font-medium">{{ sale.revenue|floatformat:2 }}</td>
+            <td class="px-4 py-2">{{ sale.buyer|default:"—" }}</td>
+            <td class="px-4 py-2 whitespace-nowrap text-right">
+              <a href="{% url 'finance:sale_update' sale.pk %}" class="text-green-700 hover:underline">Редагувати</a>
+              <a href="{% url 'finance:sale_delete' sale.pk %}" class="text-red-600 hover:underline ml-3">Видалити</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">Продажів не знайдено.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-gray-50 font-semibold">
+        <tr class="border-t">
+          <td class="px-4 py-2" colspan="2">Усього ({{ sales|length }})</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ totals.weight_kg|floatformat:2 }}</td>
+          <td class="px-4 py-2"></td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ totals.revenue|floatformat:2 }}</td>
+          <td class="px-4 py-2" colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>

@@ -35,8 +35,25 @@ MENU_ITEMS = [
             {"title": "Виплати", "url_name": "harvest:payouts"},
         ],
     },
-    {"title": "Фінанси", "url_name": None, "roles": {Role.OWNER}},
-    {"title": "Звіти", "url_name": None, "roles": {Role.OWNER}},
+    {
+        "title": "Фінанси",
+        "url_name": "finance:expense_list",
+        "roles": {Role.OWNER},
+        "children": [
+            {"title": "Витрати", "url_name": "finance:expense_list"},
+            {"title": "Реалізація", "url_name": "finance:sale_list"},
+        ],
+    },
+    {
+        "title": "Звіти",
+        "url_name": "reports:harvest",
+        "roles": {Role.OWNER},
+        "children": [
+            {"title": "Урожай за сортами", "url_name": "reports:harvest"},
+            {"title": "Виплати працівникам", "url_name": "reports:payouts"},
+            {"title": "Прибутковість", "url_name": "reports:profitability"},
+        ],
+    },
 ]
 
 DEMO_PASSWORD = "demo12345"

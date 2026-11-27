@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Прибутковість за сортами{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Прибутковість за сортами</h1>
+  {% if report %}
+    {% with year=report.year|stringformat:"d" %}
+      {% with export_url="?year="|add:year|add:"&export=csv" %}
+        {% include "reports/_export_link.html" %}
+      {% endwith %}
+    {% endwith %}
+  {% endif %}
+</div>
+
+<div class="bg-white rounded-lg shadow p-4 mb-4 text-sm space-y-2">
+  <h2 class="font-semibold">Як рахується</h2>
+  <p><strong>Результат сорту</strong> = виручка від реалізації сорту − виплати за збір цього сорту.</p>
+  <ul class="list-disc pl-5 space-y-1">
+    <li><strong>Виручка сорту</strong> = Σ (вага × ціна за кг) усіх продажів цього сорту з датою у вибраному році.</li>
+    <li><strong>Виплати за збір сорту</strong> = Σ (вага × ставка за кг) усіх зборів з насаджень цього сорту з датою у вибраному році.</li>
+  </ul>
+  <p><strong>Загальні витрати</strong> (добрива, засоби захисту, пальне тощо з розділу «Витрати») не прив'язані до сорту, тому <strong>не розподіляються по сортах</strong>. Вони віднімаються лише від загального підсумку:</p>
+  <p><strong>Прибуток за рік</strong> = Σ результатів усіх сортів − загальні витрати за рік.</p>
+  <p class="text-gray-500">Рік визначається датою продажу, збору чи витрати. Урожай, зібраний, але ще не проданий, виручки не дає.</p>
+</div>
+
+<form method="get" action="{% url 'reports:profitability' %}" class="flex flex-wrap items-end gap-4 mb-4">
+  {% for field in form %}
+    <div class="w-full sm:w-48">
+      <label for="{{ field.id_for_label }}" class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<p class="text-sm text-red-600 mt-1">{{ error }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="rounded bg-green-700 text-white px-4 py-2 font-medium hover:bg-green-800">Показати</button>
+</form>
+
+{% if report %}
+  <div class="bg-white rounded-lg shadow overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-100 text-left">
+        <tr>
+          <th class="px-4 py-2">Сорт</th>
+          <th class="px-4 py-2 text-right">Виручка, грн</th>
+          <th class="px-4 py-2 text-right">Виплати за збір, грн</th>
+          <th class="px-4 py-2 text-right">Результат, грн</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+          <tr class="border-t">
+            <td class="px-4 py-2 font-medium">{{ row.variety.name }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ row.revenue|floatformat:2 }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap">{{ row.harvest_cost|floatformat:2 }}</td>
+            <td class="px-4 py-2 text-right whitespace-nowrap font-medium {% if row.profit < 0 %}text-red-600{% endif %}">{{ row.profit|floatformat:2 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="px-4 py-6 text-center text-gray-500">За {{ report.year|stringformat:"d" }} рік продажів і зборів немає.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-gray-50">
+        <tr class="border-t font-semibold">
+          <td class="px-4 py-2">Усього за сортами</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ report.revenue_total|floatformat:2 }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ report.harvest_cost_total|floatformat:2 }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ report.gross_profit|floatformat:2 }}</td>
+        </tr>
+        <tr class="border-t">
+          <td class="px-4 py-2" colspan="3">Загальні витрати за {{ report.year|stringformat:"d" }} рік (не розподіляються по сортах)</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">−{{ report.expenses|floatformat:2 }}</td>
+        </tr>
+        <tr class="border-t font-semibold">
+          <td class="px-4 py-2" colspan="3">Прибуток за рік</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap {% if report.net_profit < 0 %}text-red-600{% endif %}">{{ report.net_profit|floatformat:2 }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

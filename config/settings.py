@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     'orchard',
     'treatments',
     'harvest',
+    'finance',
+    'reports',
 ]
 
 MIDDLEWARE = [

@@ -10,5 +10,7 @@ urlpatterns = [
     path("orchard/", include("orchard.urls")),
     path("treatments/", include("treatments.urls")),
     path("harvest/", include("harvest.urls")),
+    path("finance/", include("finance.urls")),
+    path("reports/", include("reports.urls")),
     path("", include("accounts.urls")),
 ]

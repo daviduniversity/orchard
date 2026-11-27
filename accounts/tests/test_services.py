@@ -93,3 +93,19 @@ def test_menu_harvest_item_is_active_with_subitems():
     item = next(i for i in menu_for_user(agro) if i["title"] == "Збір")
     assert item["url_name"] == "harvest:harvest_list"
     assert titles(item["children"]) == ["Журнал збору", "Працівники", "Виплати"]
+
+
+@pytest.mark.django_db
+def test_menu_finance_item_is_active_with_subitems():
+    owner = User.objects.create_user("o@example.com", "pass", full_name="O", role=Role.OWNER)
+    item = next(i for i in menu_for_user(owner) if i["title"] == "Фінанси")
+    assert item["url_name"] == "finance:expense_list"
+    assert titles(item["children"]) == ["Витрати", "Реалізація"]
+
+
+@pytest.mark.django_db
+def test_menu_reports_item_is_active_with_subitems():
+    owner = User.objects.create_user("o@example.com", "pass", full_name="O", role=Role.OWNER)
+    item = next(i for i in menu_for_user(owner) if i["title"] == "Звіти")
+    assert item["url_name"] == "reports:harvest"
+    assert titles(item["children"]) == ["Урожай за сортами", "Виплати працівникам", "Прибутковість"]

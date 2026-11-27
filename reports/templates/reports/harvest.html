@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Урожай за сортами{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="text-2xl font-semibold">Урожай за сортами і сезонами</h1>
+  {% include "reports/_export_link.html" with export_url="?export=csv" %}
+</div>
+<p class="text-sm text-gray-600 mb-4">Зібрано кілограмів по кожному сорту за кожен рік (сезон — календарний рік дати збору). Дані з журналу збору.</p>
+<div class="bg-white rounded-lg shadow overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-100 text-left">
+      <tr>
+        <th class="px-4 py-2">Сорт</th>
+        {% for year in report.years %}<th class="px-4 py-2 text-right">{{ year|stringformat:"d" }}, кг</th>{% endfor %}
+        <th class="px-4 py-2 text-right">Усього, кг</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in report.rows %}
+        <tr class="border-t">
+          <td class="px-4 py-2 font-medium">{{ row.variety.name }}</td>
+          {% for kg in row.by_year %}<td class="px-4 py-2 text-right whitespace-nowrap">{{ kg|floatformat:2 }}</td>{% endfor %}
+          <td class="px-4 py-2 text-right whitespace-nowrap font-medium">{{ row.total|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="2" class="px-4 py-6 text-center text-gray-500">Зборів ще немає.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot class="bg-gray-50 font-semibold">
+      <tr class="border-t">
+        <td class="px-4 py-2">Усього</td>
+        {% for kg in report.year_totals %}<td class="px-4 py-2 text-right whitespace-nowrap">{{ kg|floatformat:2 }}</td>{% endfor %}
+        <td class="px-4 py-2 text-right whitespace-nowrap">{{ report.total|floatformat:2 }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% endblock %}

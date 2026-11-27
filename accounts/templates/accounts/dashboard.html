@@ -3,9 +3,63 @@
 {% block title %}Дашборд{% endblock %}
 
 {% block content %}
-<h1 class="text-2xl font-semibold mb-4">Дашборд</h1>
-<div class="bg-white rounded-lg shadow p-6">
-  <p>Вітаємо, {{ user.full_name }}! Ваша роль: <strong>{{ user.get_role_display }}</strong>.</p>
-  <p class="text-gray-500 mt-2">Показники господарства з'являться тут на наступних етапах.</p>
+<h1 class="text-2xl font-semibold mb-1">Дашборд</h1>
+<p class="text-gray-600 mb-4">Вітаємо, {{ user.full_name }}! Ваша роль: <strong>{{ user.get_role_display }}</strong>.</p>
+
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+  <div class="bg-white rounded-lg shadow p-4">
+    <div class="text-sm text-gray-500">Усього дерев</div>
+    <div class="text-2xl font-semibold mt-1">{{ stats.total_trees }}</div>
+  </div>
+  <div class="bg-white rounded-lg shadow p-4">
+    <div class="text-sm text-gray-500">Зібрано за {{ stats.year|stringformat:"d" }} рік, кг</div>
+    <div class="text-2xl font-semibold mt-1">{{ stats.harvest_kg|floatformat:2 }}</div>
+  </div>
+  <a href="{% url 'orchard:planting_list' %}" class="block bg-white rounded-lg shadow p-4 hover:ring-2 hover:ring-green-600">
+    <div class="text-sm text-gray-500">Насаджень із забороненим збором (сьогодні)</div>
+    <div class="text-2xl font-semibold mt-1 {% if stats.blocked_plantings %}text-red-600{% endif %}">{{ stats.blocked_plantings }}</div>
+  </a>
+  {% if finance %}
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-sm text-gray-500">Виплати працівникам за {{ stats.year|stringformat:"d" }} рік, грн</div>
+      <div class="text-2xl font-semibold mt-1">{{ finance.payouts|floatformat:2 }}</div>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-sm text-gray-500">Витрати за {{ stats.year|stringformat:"d" }} рік, грн</div>
+      <div class="text-2xl font-semibold mt-1">{{ finance.expenses|floatformat:2 }}</div>
+    </div>
+    <div class="bg-white rounded-lg shadow p-4">
+      <div class="text-sm text-gray-500">Виручка за {{ stats.year|stringformat:"d" }} рік, грн</div>
+      <div class="text-2xl font-semibold mt-1">{{ finance.revenue|floatformat:2 }}</div>
+    </div>
+  {% endif %}
+</div>
+
+<h2 class="text-lg font-semibold mb-2">Останні обробки</h2>
+<div class="bg-white rounded-lg shadow overflow-x-auto">
+  <table class="min-w-full text-sm">
+    <thead class="bg-gray-100 text-left">
+      <tr>
+        <th class="px-4 py-2">Дата</th>
+        <th class="px-4 py-2">Ділянка</th>
+        <th class="px-4 py-2">Сорт</th>
+        <th class="px-4 py-2">Препарат</th>
+        <th class="px-4 py-2 text-right">Доза</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for treatment in stats.latest_treatments %}
+        <tr class="border-t">
+          <td class="px-4 py-2 whitespace-nowrap">{{ treatment.date|date:"d.m.Y" }}</td>
+          <td class="px-4 py-2">{{ treatment.planting.plot.name }}</td>
+          <td class="px-4 py-2">{{ treatment.planting.variety.name }} ({{ treatment.planting.planting_year }})</td>
+          <td class="px-4 py-2 font-medium">{{ treatment.product.name }}</td>
+          <td class="px-4 py-2 text-right whitespace-nowrap">{{ treatment.dose_display }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Обробок ще немає.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endblock %}
